@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ameena-fabrics-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ameena
+      POSTGRES_PASSWORD: ameena_dev_password
+      POSTGRES_DB: ameena_fabrics
+    ports:
+      - "5433:5432"
+    volumes:
+      - ameena_fabrics_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ameena -d ameena_fabrics"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  ameena_fabrics_pgdata:
