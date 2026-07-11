@@ -5,8 +5,38 @@ const prisma = new PrismaClient();
 
 const FABRICS = ['Lawn', 'Chiffon', 'Cotton', 'Silk', 'Georgette', 'Khaddar'];
 
-function img(seed: string, n: number) {
-  return `https://picsum.photos/seed/${seed}-${n}/800/1000`;
+// Real clothing/fabric photographs (verified, permanently hosted on Wikimedia
+// Commons) used in place of random stock placeholders, grouped by garment type.
+const IMG = {
+  dress: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/Afternoon_ensemble_MET_63.212a-b_CP4.jpg/1280px-Afternoon_ensemble_MET_63.212a-b_CP4.jpg',
+  sundress: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/A_Woman_in_a_Red_Sundress.jpg/1280px-A_Woman_in_a_Red_Sundress.jpg',
+  cocktailDress: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Cocktail_Party_At_The_Imperial_Hotel_March_13%2C_1961_%28Tokyo%2C_Japan%29_%28496610682%29.jpg/1280px-Cocktail_Party_At_The_Imperial_Hotel_March_13%2C_1961_%28Tokyo%2C_Japan%29_%28496610682%29.jpg',
+  ballGown: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Ball_gown_MET_DP348337.jpg/1280px-Ball_gown_MET_DP348337.jpg',
+  eveningGown: 'https://upload.wikimedia.org/wikipedia/commons/c/c8/Maria_Grazia_Cucinotta_-_nicogenin_-_66%C3%A8me_Festival_de_Venise_%28Mostra%29_2.jpg',
+  abaya: 'https://upload.wikimedia.org/wikipedia/commons/1/11/Islamic_Clothing_Abaya.jpg',
+  hijab: 'https://upload.wikimedia.org/wikipedia/commons/8/8c/Hijab_Niqab_Muslim_Veil.jpg',
+  kurta: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/Kurta_traditional_front_sandalwood_buttons.jpg/1280px-Kurta_traditional_front_sandalwood_buttons.jpg',
+  shalwarKameez: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/Schoolgirls_in_Shalwar_Kameez%2C_Abbotabad_Pakistan_-_UK_International_Development.jpg/1280px-Schoolgirls_in_Shalwar_Kameez%2C_Abbotabad_Pakistan_-_UK_International_Development.jpg',
+  weaving: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Weaving_jamdani_at_BSCIC_Jamdani_palli%2C_Narayanganj_113.jpg/1280px-Weaving_jamdani_at_BSCIC_Jamdani_palli%2C_Narayanganj_113.jpg',
+  rawSilk: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Silk_raw_01a.jpg/1280px-Silk_raw_01a.jpg',
+  scarf: 'https://upload.wikimedia.org/wikipedia/commons/9/90/100%25_Kaschmir_Wolle_vonk_kaschmirprodukte.de.jpg',
+} as const;
+
+// Category-appropriate image pools; product photo sets cycle through these
+// so every product image genuinely depicts the relevant garment/fabric type.
+const CATEGORY_IMAGE_POOLS: Record<string, string[]> = {
+  casualDresses: [IMG.sundress, IMG.dress, IMG.cocktailDress],
+  formalDresses: [IMG.ballGown, IMG.eveningGown, IMG.cocktailDress],
+  abayas: [IMG.abaya, IMG.hijab, IMG.abaya],
+  kurtis: [IMG.kurta, IMG.kurta, IMG.kurta],
+  stitchedSuits: [IMG.shalwarKameez, IMG.shalwarKameez, IMG.dress],
+  unstitchedSuits: [IMG.weaving, IMG.rawSilk, IMG.weaving],
+  scarves: [IMG.scarf, IMG.hijab, IMG.scarf],
+};
+
+function img(poolKey: keyof typeof CATEGORY_IMAGE_POOLS, n: number) {
+  const pool = CATEGORY_IMAGE_POOLS[poolKey];
+  return pool[(n - 1) % pool.length];
 }
 
 async function main() {
@@ -14,7 +44,7 @@ async function main() {
 
   // ---------- Categories ----------
   const dresses = await prisma.category.create({
-    data: { name: 'Dresses', slug: 'dresses', image: img('dresses', 1) },
+    data: { name: 'Dresses', slug: 'dresses', image: IMG.dress },
   });
   const abayas = await prisma.category.create({
     data: { name: 'Abayas', slug: 'abayas', image: img('abayas', 1) },
@@ -26,21 +56,21 @@ async function main() {
     data: {
       name: 'Stitched Suits',
       slug: 'stitched-suits',
-      image: img('stitched-suits', 1),
+      image: img('stitchedSuits', 1),
     },
   });
   const unstitchedSuits = await prisma.category.create({
     data: {
       name: 'Unstitched Suits',
       slug: 'unstitched-suits',
-      image: img('unstitched-suits', 1),
+      image: img('unstitchedSuits', 1),
     },
   });
   const accessories = await prisma.category.create({
     data: {
       name: 'Accessories',
       slug: 'accessories',
-      image: img('accessories', 1),
+      image: IMG.scarf,
     },
   });
 
@@ -50,7 +80,7 @@ async function main() {
       name: 'Casual Dresses',
       slug: 'casual-dresses',
       parentId: dresses.id,
-      image: img('casual-dresses', 1),
+      image: img('casualDresses', 1),
     },
   });
   const formalDresses = await prisma.category.create({
@@ -58,7 +88,7 @@ async function main() {
       name: 'Formal Dresses',
       slug: 'formal-dresses',
       parentId: dresses.id,
-      image: img('formal-dresses', 1),
+      image: img('formalDresses', 1),
     },
   });
   const scarves = await prisma.category.create({
@@ -69,6 +99,16 @@ async function main() {
       image: img('scarves', 1),
     },
   });
+
+  const categoryPoolKeyById: Record<string, keyof typeof CATEGORY_IMAGE_POOLS> = {
+    [casualDresses.id]: 'casualDresses',
+    [formalDresses.id]: 'formalDresses',
+    [abayas.id]: 'abayas',
+    [kurtis.id]: 'kurtis',
+    [stitchedSuits.id]: 'stitchedSuits',
+    [unstitchedSuits.id]: 'unstitchedSuits',
+    [scarves.id]: 'scarves',
+  };
 
   // ---------- Products ----------
   type ProductSeed = {
@@ -366,7 +406,8 @@ async function main() {
     ReturnType<typeof prisma.product.create>
   >[] = [];
   for (const p of products) {
-    const images = [1, 2, 3].map((n) => img(p.slug, n));
+    const poolKey = categoryPoolKeyById[p.categoryId] ?? 'casualDresses';
+    const images = [1, 2, 3].map((n) => img(poolKey, n));
     const created = await prisma.product.create({
       data: {
         name: p.name,

@@ -28,9 +28,9 @@ export class ProductsController {
     return { data, meta };
   }
 
-  @Get(':slug')
-  findBySlug(@Param('slug') slug: string) {
-    return this.productsService.findBySlug(slug);
+  @Get(':idOrSlug')
+  findByIdOrSlug(@Param('idOrSlug') idOrSlug: string) {
+    return this.productsService.findByIdOrSlug(idOrSlug);
   }
 
   @Post()
